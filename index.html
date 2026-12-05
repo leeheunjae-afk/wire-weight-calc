@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>철망·선재 중량 계산기 | 용접철망 무게, 철선 kg/m 바로 계산</title>
+<meta name="description" content="선재(철선) 직경으로 m당 중량(kg/m)과 코일 중량을, 용접철망 규격(선경·간격·폭·길이)으로 장당 중량과 m²당 중량을 바로 계산하는 무료 계산기입니다.">
+<link rel="canonical" href="https://leeheunjae-afk.github.io/wire-weight-calc/">
+<meta name="keywords" content="철망 중량 계산, 용접철망 무게, 와이어메쉬 중량, 선재 중량, 철선 kg/m, 강선 단위중량">
+<style>
+  /* 기본 색상·글꼴 */
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1d2433; --sub:#5b6578; --line:#dde1e8;
+    --main:#1f5fa8; --main-soft:#e8f0fa; --ok:#127a46;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard","Malgun Gothic","맑은 고딕",system-ui,sans-serif;line-height:1.6}
+  header{background:var(--ink);color:#fff;padding:22px 16px}
+  header .wrap{max-width:920px;margin:0 auto}
+  header h1{margin:0;font-size:24px}
+  header p{margin:4px 0 0;color:#c9d1de;font-size:14px}
+  main{max-width:920px;margin:0 auto;padding:18px 16px 40px}
+  .tabs{display:flex;gap:6px;margin-bottom:-1px}
+  .tab{border:1px solid var(--line);border-bottom:none;background:#e9ecf1;color:var(--sub);
+    padding:10px 18px;border-radius:8px 8px 0 0;font-size:15px;cursor:pointer;font-weight:600}
+  .tab.on{background:var(--card);color:var(--main)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:0 8px 8px 8px;padding:20px}
+  .panel{display:none}.panel.on{display:block}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 16px}
+  label{display:block;font-size:13px;color:var(--sub);margin-bottom:3px;font-weight:600}
+  input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;font-size:16px;
+    font-family:inherit;background:#fff}
+  input:focus,select:focus{outline:2px solid var(--main);border-color:var(--main)}
+  .unit{color:var(--sub);font-weight:400}
+  .result{margin-top:18px;background:var(--main-soft);border-radius:8px;padding:14px 16px}
+  .result h3{margin:0 0 8px;font-size:15px;color:var(--main)}
+  .big{font-size:28px;font-weight:800;color:var(--ink)}
+  .big small{font-size:15px;font-weight:600;color:var(--sub)}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:right}
+  th{background:#f0f3f7;text-align:center;font-weight:700}
+  td:first-child{text-align:left}
+  .note{font-size:12.5px;color:var(--sub);margin-top:8px}
+  section.info{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+  section.info h2{font-size:18px;margin:0 0 8px}
+  section.info h3{font-size:15px;margin:16px 0 4px}
+  code{background:#f0f3f7;padding:1px 6px;border-radius:4px}
+  .contact{margin-top:26px;background:var(--ink);color:#fff;border-radius:8px;padding:18px 20px}
+  .contact a{color:#9cc6ff}
+  .ad{margin:18px 0;border:1px dashed var(--line);color:#a0a8b5;text-align:center;padding:14px;font-size:12px;border-radius:6px}
+  footer{text-align:center;color:var(--sub);font-size:12px;padding:20px}
+  .btn{background:var(--main);color:#fff;border:none;border-radius:6px;padding:8px 14px;font-size:14px;cursor:pointer;font-family:inherit}
+
+  /* A4 인쇄 설정: 현재 계산 결과 위주로 1장 출력 */
+  @page{size:A4;margin:10mm}
+  @media print{
+    body{background:#fff;font-size:12px}
+    header{background:#fff;color:#000;padding:0 0 6px;border-bottom:2px solid #000}
+    header p{color:#333}
+    .tabs,.ad,.contact,.btn,footer{display:none}
+    .card{border:none;padding:0}
+    .panel{display:none!important}.panel.on{display:block!important}
+    .result{background:#fff;border:1px solid #999}
+    section.info{border:none;padding:0;margin-top:10px;font-size:11px}
+    main{padding:0}
+  }
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <h1>철망·선재 중량 계산기</h1>
+  <p>규격만 넣으면 무게가 바로 나옵니다. 설치 없이 무료로 쓸 수 있습니다.</p>
+</div></header>
+
+<main>
+  <div class="tabs">
+    <button class="tab on" data-t="wire">선재(철선) 중량</button>
+    <button class="tab" data-t="mesh">용접철망 중량</button>
+  </div>
+
+  <div class="card">
+    <!-- ① 선재 중량 -->
+    <div class="panel on" id="p-wire">
+      <div class="grid">
+        <div><label>선경 <span class="unit">(mm)</span></label><input id="w_d" type="number" step="0.01" value="3.2"></div>
+        <div><label>길이 1본당 <span class="unit">(m)</span></label><input id="w_l" type="number" step="0.01" value="6"></div>
+        <div><label>수량 <span class="unit">(본)</span></label><input id="w_n" type="number" step="1" value="100"></div>
+        <div><label>재질 밀도</label>
+          <select id="w_rho">
+            <option value="7.85">탄소강 7.85 g/cm³</option>
+            <option value="7.93">스테인리스 304 7.93 g/cm³</option>
+            <option value="7.98">스테인리스 316 7.98 g/cm³</option>
+          </select></div>
+      </div>
+      <div class="result">
+        <h3>계산 결과</h3>
+        <div class="big" id="w_total">-</div>
+        <table>
+          <tr><th>항목</th><th>값</th></tr>
+          <tr><td>단위중량</td><td id="w_kgm">-</td></tr>
+          <tr><td>1본 중량</td><td id="w_one">-</td></tr>
+          <tr><td>총 길이</td><td id="w_len">-</td></tr>
+          <tr><td>1톤당 길이 (역산)</td><td id="w_mpt">-</td></tr>
+        </table>
+        <p class="note">이론 중량입니다. 실제 중량은 선경 공차와 도금 두께에 따라 ±2~3% 정도 차이가 날 수 있습니다.</p>
+      </div>
+
+      <h3 style="margin:20px 0 4px;font-size:15px">자주 쓰는 선경 단위중량표 <span class="unit">(탄소강 7.85 기준)</span></h3>
+      <table id="w_table"></table>
+    </div>
+
+    <!-- ② 용접철망 중량 -->
+    <div class="panel" id="p-mesh">
+      <div class="grid">
+        <div><label>세로선(길이방향) 선경 <span class="unit">(mm)</span></label><input id="m_d1" type="number" step="0.01" value="6"></div>
+        <div><label>가로선(폭방향) 선경 <span class="unit">(mm)</span></label><input id="m_d2" type="number" step="0.01" value="6"></div>
+        <div><label>세로선 간격 <span class="unit">(mm)</span></label><input id="m_p1" type="number" step="1" value="150"></div>
+        <div><label>가로선 간격 <span class="unit">(mm)</span></label><input id="m_p2" type="number" step="1" value="150"></div>
+        <div><label>망 폭 <span class="unit">(mm)</span></label><input id="m_w" type="number" step="1" value="2000"></div>
+        <div><label>망 길이 <span class="unit">(mm)</span></label><input id="m_l" type="number" step="1" value="6000"></div>
+        <div><label>수량 <span class="unit">(장)</span></label><input id="m_n" type="number" step="1" value="10"></div>
+        <div><label>재질 밀도</label>
+          <select id="m_rho">
+            <option value="7.85">탄소강 7.85 g/cm³</option>
+            <option value="7.93">스테인리스 304 7.93 g/cm³</option>
+            <option value="7.98">스테인리스 316 7.98 g/cm³</option>
+          </select></div>
+      </div>
+      <div class="result">
+        <h3>계산 결과</h3>
+        <div class="big" id="m_total">-</div>
+        <table>
+          <tr><th>항목</th><th>값</th></tr>
+          <tr><td>세로선 가닥 수 × 길이</td><td id="m_c1">-</td></tr>
+          <tr><td>가로선 가닥 수 × 길이</td><td id="m_c2">-</td></tr>
+          <tr><td>1장 중량</td><td id="m_one">-</td></tr>
+          <tr><td>m²당 중량</td><td id="m_sqm">-</td></tr>
+          <tr><td>총 면적</td><td id="m_area">-</td></tr>
+        </table>
+        <p class="note">가닥 수는 <code>내림(폭 ÷ 간격) + 1</code>로 계산하고, 선 끝이 밖으로 튀어나온 길이(오버행)는 0으로 봅니다. 오버행이 있으면 폭·길이에 더해서 넣으세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 광고 영역: 애드센스 승인 후 코드 삽입 -->
+
+  <!-- 설명: 검색 노출용 본문 -->
+  <section class="info">
+    <h2>계산 공식</h2>
+    <h3>선재(원형 철선) 단위중량</h3>
+    <p><code>kg/m = π ÷ 4 × 선경(mm)² × 밀도(g/cm³) ÷ 1,000</code><br>
+       탄소강(7.85)이면 <code>선경² × 0.006165</code>가 됩니다. 예: 3.2mm → 3.2² × 0.006165 = <b>0.0631 kg/m</b></p>
+    <h3>용접철망 1장 중량</h3>
+    <p><code>세로선 가닥 수 × 망 길이(m) × 세로선 kg/m + 가로선 가닥 수 × 망 폭(m) × 가로선 kg/m</code><br>
+       예: 6mm, 150×150, 2,000×6,000mm → 세로선 14가닥, 가로선 41가닥 → 1장 약 <b>36.84 kg</b>, m²당 약 <b>3.07 kg</b></p>
+
+    <h2 style="margin-top:22px">자주 묻는 질문</h2>
+    <h3>Q. 실제 무게와 왜 다르게 나오나요?</h3>
+    <p>여기서 나오는 값은 이론 중량입니다. 선경 허용차, 아연도금 두께, 오버행 길이, 용접부 때문에 실제 중량은 조금씩 다릅니다. 견적을 낼 때는 여유율을 더해서 쓰세요.</p>
+    <h3>Q. 이형철선(마디 있는 철선)도 계산되나요?</h3>
+    <p>공칭 직경을 넣으면 근사값이 나옵니다. 정확한 값은 KS 규격의 공칭 단위중량을 기준으로 하세요.</p>
+    <h3>Q. 스테인리스 철망은요?</h3>
+    <p>재질 밀도에서 스테인리스를 고르면 됩니다. 탄소강보다 약 1~2% 무겁게 나옵니다.</p>
+  </section>
+
+  <!-- 업체 문의 영역: 연락처 확정 후 다시 넣기 -->
+
+  <p style="text-align:right;margin-top:12px"><button class="btn" onclick="window.print()">현재 결과 A4로 인쇄</button></p>
+</main>
+
+<footer>© 철망·선재 중량 계산기 · 계산 결과는 참고용 이론값입니다.</footer>
+
+<script>
+// 숫자 표시: 천 단위 쉼표 + 소수 자리 지정
+const fmt = (v, d) => isFinite(v) ? v.toLocaleString('ko-KR', {minimumFractionDigits:d, maximumFractionDigits:d}) : '-';
+const num = id => parseFloat(document.getElementById(id).value);
+const set = (id, txt) => { document.getElementById(id).textContent = txt; };
+
+// 원형 선재 단위중량 (kg/m)
+const kgPerM = (d, rho) => Math.PI / 4 * d * d * rho / 1000;
+
+// 탭 전환
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t));
+}));
+
+// ① 선재 계산
+function calcWire(){
+  const d = num('w_d'), L = num('w_l'), n = num('w_n'), rho = num('w_rho');
+  const kgm = kgPerM(d, rho);
+  const one = kgm * L;
+  const total = one * n;
+  set('w_kgm', fmt(kgm, 4) + ' kg/m');
+  set('w_one', fmt(one, 3) + ' kg');
+  set('w_len', fmt(L * n, 2) + ' m');
+  set('w_mpt', fmt(1000 / kgm, 0) + ' m/ton');
+  document.getElementById('w_total').innerHTML = fmt(total, 2) + ' kg <small>(' + fmt(total / 1000, 3) + ' ton)</small>';
+}
+
+// ② 용접철망 계산
+function calcMesh(){
+  const d1 = num('m_d1'), d2 = num('m_d2'), p1 = num('m_p1'), p2 = num('m_p2');
+  const W = num('m_w'), L = num('m_l'), n = num('m_n'), rho = num('m_rho');
+  const n1 = Math.floor(W / p1 + 1e-9) + 1;   // 세로선 가닥 수 (폭 방향으로 배치)
+  const n2 = Math.floor(L / p2 + 1e-9) + 1;   // 가로선 가닥 수 (길이 방향으로 배치)
+  const w1 = n1 * (L / 1000) * kgPerM(d1, rho);
+  const w2 = n2 * (W / 1000) * kgPerM(d2, rho);
+  const one = w1 + w2;
+  const area = W * L / 1e6;
+  set('m_c1', n1 + '가닥 × ' + fmt(L / 1000, 2) + ' m = ' + fmt(w1, 2) + ' kg');
+  set('m_c2', n2 + '가닥 × ' + fmt(W / 1000, 2) + ' m = ' + fmt(w2, 2) + ' kg');
+  set('m_one', fmt(one, 2) + ' kg');
+  set('m_sqm', fmt(one / area, 3) + ' kg/m²');
+  set('m_area', fmt(area * n, 2) + ' m²');
+  document.getElementById('m_total').innerHTML = fmt(one * n, 2) + ' kg <small>(' + n + '장 · ' + fmt(one * n / 1000, 3) + ' ton)</small>';
+}
+
+// 단위중량표
+(function(){
+  const list = [2.0,2.6,3.2,4.0,4.5,5.0,5.5,6.0,7.0,8.0,9.0,10.0,12.0,13.0];
+  let h = '<tr><th>선경 (mm)</th><th>kg/m</th><th>m/ton</th><th>선경 (mm)</th><th>kg/m</th><th>m/ton</th></tr>';
+  for (let i = 0; i < list.length; i += 2){
+    h += '<tr>';
+    [list[i], list[i+1]].forEach(d => {
+      const k = kgPerM(d, 7.85);
+      h += '<td style="text-align:center">' + d.toFixed(1) + '</td><td>' + fmt(k, 4) + '</td><td>' + fmt(1000 / k, 0) + '</td>';
+    });
+    h += '</tr>';
+  }
+  document.getElementById('w_table').innerHTML = h;
+})();
+
+document.querySelectorAll('#p-wire input, #p-wire select').forEach(e => e.addEventListener('input', calcWire));
+document.querySelectorAll('#p-mesh input, #p-mesh select').forEach(e => e.addEventListener('input', calcMesh));
+calcWire(); calcMesh();
+</script>
+</body>
+</html>
